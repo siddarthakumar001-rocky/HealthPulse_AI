@@ -16,10 +16,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useTheme } from "@/context/ThemeContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import ThemeToggle from "./ThemeToggle";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import { useScrollFlow } from "@/hooks/useScrollFlow";
+import { CURRENT_APP_VERSION } from "@/services/updateService";
 import { useState } from "react";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -29,7 +30,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const location = useLocation();
   const { isScrolled } = useScrollFlow(10);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
-  const [ripples, setRipples] = useState<{ x: number; y: number; id: number }[]>([]);
 
   const handleBack = () => {
     const hasHistory =
@@ -42,39 +42,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   };
 
-  const addRipple = (e: React.MouseEvent) => {
-    const id = Date.now();
-    setRipples((prev) => [...prev, { x: e.clientX, y: e.clientY, id }]);
-    setTimeout(() => {
-      setRipples((prev) => prev.filter((r) => r.id !== id));
-    }, 600);
-  };
-
   return (
     <SidebarProvider>
-      <div onClick={addRipple} className="relative w-full h-full">
-        {/* Global ripple effect */}
-        {ripples.map((ripple) => (
-          <span
-            key={ripple.id}
-            className="ripple"
-            style={{ left: ripple.x - 20, top: ripple.y - 20, width: 40, height: 40 }}
-          />
-        ))}
-
-
+      <div className="relative w-full h-full">
         <div className="min-h-screen flex w-full bg-background selection:bg-primary/20">
           <AppSidebar />
 
           <div className="flex-1 flex flex-col min-w-0">
             {/* ── GLASS HEADER ──────────────────────────────────── */}
             <header
-              className={`sticky top-0 z-40 flex items-center justify-between px-3 sm:px-6 transition-all duration-300 pt-[env(safe-area-inset-top)] ${isScrolled ? "h-14 bg-background/95 border-b border-primary/20 shadow-md backdrop-blur-2xl" : "h-16 bg-background/80 border-b border-border/80 shadow-none backdrop-blur-xl"}`}
-              style={{
-                backdropFilter: "blur(20px)",
-                WebkitBackdropFilter: "blur(20px)",
-                boxShadow: "0 2px 10px rgba(0, 0, 0, 0.03)",
-              }}
+              className={`sticky top-0 z-40 flex items-center justify-between px-3 sm:px-6 transition-shadow duration-200 pt-[env(safe-area-inset-top)] ${
+                isScrolled
+                  ? "h-14 bg-background/95 border-b border-primary/20 shadow-md sm:backdrop-blur-md"
+                  : "h-16 bg-background/95 sm:bg-background/85 border-b border-border/80 shadow-none sm:backdrop-blur-md"
+              }`}
             >
               {/* Left: sidebar trigger + contextual back button */}
               <div className="flex items-center gap-2">
@@ -163,7 +144,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     >
                       <ArrowUpCircle className="w-4 h-4 text-teal-500" />
                       <span>Software Updates</span>
-                      <span className="ml-auto text-[9px] font-mono px-1.5 py-0.5 rounded bg-teal-500/10 text-teal-600 dark:text-teal-400 font-bold">v1.0.0</span>
+                      <span className="ml-auto text-[9px] font-mono px-1.5 py-0.5 rounded bg-teal-500/10 text-teal-600 dark:text-teal-400 font-bold">v{CURRENT_APP_VERSION}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => navigate('/profile')}
@@ -197,22 +178,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
             {/* ── PAGE CONTENT ──────────────────────────────────── */}
             <main className="flex-1 p-2 sm:p-4 md:p-6 lg:p-8 overflow-x-hidden min-w-0 pb-28 md:pb-8">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={location.pathname}
-                  initial={{ opacity: 0, y: 15, filter: "blur(4px)" }}
-                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, y: -15, filter: "blur(4px)" }}
-                  transition={{
-                    type: "spring",
-                    stiffness: 200,
-                    damping: 25,
-                    mass: 0.8,
-                  }}
-                >
-                  {children}
-                </motion.div>
-              </AnimatePresence>
+              <div key={location.pathname} className="w-full">
+                {children}
+              </div>
             </main>
           </div>
         </div>

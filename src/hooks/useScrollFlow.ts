@@ -11,12 +11,17 @@ export function useScrollFlow(threshold = 10) {
 
     const updateScroll = () => {
       const currentScrollY = window.pageYOffset;
-      setScrollY(currentScrollY);
-      setIsScrolled(currentScrollY > 20);
+      const pastBucket = currentScrollY > 75 ? 100 : 0;
+      const scrolledNow = currentScrollY > 20;
+
+      // Only trigger React state updates when boolean thresholds actually flip (prevents 60fps scroll re-renders)
+      setScrollY((prev) => (prev === pastBucket ? prev : pastBucket));
+      setIsScrolled((prev) => (prev === scrolledNow ? prev : scrolledNow));
 
       const diff = currentScrollY - lastScrollY;
       if (Math.abs(diff) > threshold) {
-        setScrollDirection(diff > 0 ? "down" : "up");
+        const nextDir = diff > 0 ? "down" : "up";
+        setScrollDirection((prev) => (prev === nextDir ? prev : nextDir));
         lastScrollY = currentScrollY > 0 ? currentScrollY : 0;
       }
       ticking = false;

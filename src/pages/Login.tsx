@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Heart, Lock, Mail, Eye, EyeOff, ShieldCheck, ArrowRight, Activity } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
+import { wakeBackend } from "@/services/api";
 import { useTranslation } from "react-i18next";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -26,12 +27,13 @@ export default function Login() {
   const searchParams = new URLSearchParams(window.location.search);
   const isAdminRequest = searchParams.get("admin") === "true";
 
-  useState(() => {
+  useEffect(() => {
+    wakeBackend();
     if (isAdminRequest) {
       setEmail("admin");
       setPassword("admin@@@123");
     }
-  });
+  }, [isAdminRequest]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,7 +65,7 @@ export default function Login() {
       <AntiGravityBackground />
 
       {/* Top Controls: Right Anchored Language & Theme */}
-      <header className="relative z-30 w-full max-w-md mx-auto flex items-center justify-end pt-2 pl-16 gap-2">
+      <header className="relative z-30 w-full max-w-md mx-auto flex items-center justify-end pt-1 pl-20 gap-2">
         <LanguageSwitcher />
         <ThemeToggle />
       </header>
@@ -73,7 +75,7 @@ export default function Login() {
         <motion.div
           initial={{ opacity: 0, y: 20, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.4, ease: "out" }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
           className="mermaid-glass p-6 sm:p-8 space-y-6 shadow-2xl border border-teal-400/35"
         >
           {/* Header */}
@@ -102,9 +104,11 @@ export default function Login() {
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none z-10" />
                 <Input
                   id="email"
-                  type="email"
+                  type={isAdminRequest || email.trim().toLowerCase() === "admin" ? "text" : "email"}
                   inputMode="email"
                   autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
                   className="antigravity-input pl-10 h-12 text-sm font-medium w-full"
                   placeholder="Enter email address"
                   value={email}

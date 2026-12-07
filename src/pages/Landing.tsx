@@ -263,17 +263,19 @@ export default function Landing() {
       {/* ── AMBIENT ORGANIC BACKGROUND CANVAS ── */}
       <AntiGravityBackground />
 
-      {/* Subtle Dark Luxury Obsidian Grain & Radial Light */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <motion.div style={{ y: heroBgY }} className="absolute top-[-10%] left-1/2 -translate-x-1/2 w-[900px] h-[600px] bg-gradient-to-b from-[#00F5D4]/12 via-[#0D9488]/6 to-transparent blur-[140px] opacity-70 will-change-transform" />
-        <motion.div style={{ y: heroSilhouetteY }} className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-[#05D3B3]/8 blur-[160px] opacity-40 will-change-transform" />
-      </div>
+      {/* Subtle Dark Luxury Obsidian Grain & Radial Light (Desktop GPU only) */}
+      {!shouldReduceMotion && (
+        <div className="hidden md:block fixed inset-0 pointer-events-none z-0">
+          <motion.div style={{ y: heroBgY }} className="absolute top-[-10%] left-1/2 -translate-x-1/2 w-[900px] h-[600px] bg-gradient-to-b from-[#00F5D4]/12 via-[#0D9488]/6 to-transparent blur-[140px] opacity-70 will-change-transform" />
+          <motion.div style={{ y: heroSilhouetteY }} className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-[#05D3B3]/8 blur-[160px] opacity-40 will-change-transform" />
+        </div>
+      )}
 
       {/* ════════════════════════════════════════════════════════════
           1. STICKY NAVIGATION BAR (TRANSPARENT -> FROSTED GLASS BLUR)
       ════════════════════════════════════════════════════════════ */}
       <nav
-        className="fixed top-0 left-0 right-0 z-50 px-3 sm:px-8 h-16 sm:h-20 flex items-center justify-between border-b bg-white/90 dark:bg-[#070A0D]/90 border-slate-200 dark:border-white/10 backdrop-blur-2xl shadow-sm transition-all duration-300 pt-[env(safe-area-inset-top)]"
+        className="fixed top-0 left-0 right-0 z-50 px-3 sm:px-8 h-16 sm:h-20 flex items-center justify-between border-b bg-white/95 dark:bg-[#070A0D]/95 border-slate-200 dark:border-white/10 md:backdrop-blur-md shadow-sm transition-all duration-300 pt-[env(safe-area-inset-top)]"
       >
         {/* Brand Logo & Editorial Wordmark */}
         <Link to="/" className="flex items-center gap-3 group">
@@ -297,9 +299,17 @@ export default function Landing() {
         </div>
 
         {/* Actions & Locale Controls */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3">
           <ThemeToggle />
           <LanguageSwitcher />
+
+          <Button
+            size="sm"
+            asChild
+            className="mermaid-btn text-[11px] font-mono tracking-wider uppercase h-8 px-3 rounded-xl font-extrabold md:hidden"
+          >
+            <Link to="/login">{t("landing.logIn", "SIGN IN")}</Link>
+          </Button>
 
           <Button
             variant="ghost"
@@ -337,12 +347,14 @@ export default function Landing() {
           }}
           className="relative mermaid-glass p-6 sm:p-12 rounded-[2.5rem] bg-white/85 dark:bg-[#0D131A]/85 border border-slate-200/90 dark:border-white/10 shadow-2xl overflow-hidden"
         >
-          {/* Subtle Scanning Laser Line */}
-          <motion.div
-            className="absolute left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#00F5D4] to-transparent opacity-80 shadow-[0_0_20px_#00F5D4] pointer-events-none z-30"
-            animate={{ top: ["2%", "98%", "2%"] }}
-            transition={{ repeat: Infinity, duration: 6, ease: "easeInOut" }}
-          />
+          {/* Subtle Scanning Laser Line (Desktop GPU only) */}
+          {!shouldReduceMotion && (
+            <motion.div
+              className="hidden md:block absolute left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#00F5D4] to-transparent opacity-80 shadow-[0_0_20px_#00F5D4] pointer-events-none z-30"
+              animate={{ top: ["2%", "98%", "2%"] }}
+              transition={{ repeat: Infinity, duration: 6, ease: "easeInOut" }}
+            />
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             

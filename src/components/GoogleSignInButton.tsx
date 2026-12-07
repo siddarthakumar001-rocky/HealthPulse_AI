@@ -3,7 +3,8 @@ import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Loader2, PhoneCall, ShieldAlert, ArrowRight, HeartPulse, User } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
+import { Loader2, PhoneCall, ShieldAlert, ArrowRight, HeartPulse, User, ExternalLink, RefreshCw } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,10 +57,22 @@ export default function GoogleSignInButton({
   getEmergencyContact,
   onSuccess,
 }: GoogleSignInButtonProps) {
+  const { signInWithGoogle, updateEmergencyContact } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const { t, i18n } = useTranslation();
+
   // Dedicated empty container for GIS to prevent React removeChild DOM conflicts
   const buttonContainerRef = useRef<HTMLDivElement>(null);
+  const getEmergencyContactRef = useRef(getEmergencyContact);
+  const signInWithGoogleRef = useRef(signInWithGoogle);
+  getEmergencyContactRef.current = getEmergencyContact;
+  signInWithGoogleRef.current = signInWithGoogle;
+
   const [loading, setLoading] = useState(false);
   const [scriptLoaded, setScriptLoaded] = useState(false);
+  const [gsiUnavailable, setGsiUnavailable] = useState(false);
+  const isNative = Capacitor.isNativePlatform();
 
   // Emergency contact modal state
   const [showEmergencyModal, setShowEmergencyModal] = useState(false);
@@ -70,11 +83,6 @@ export default function GoogleSignInButton({
     onboarding_completed: boolean;
     role: string;
   } | null>(null);
-
-  const { signInWithGoogle, updateEmergencyContact } = useAuth();
-  const navigate = useNavigate();
-  const { toast } = useToast();
-  const { t, i18n } = useTranslation();
 
   const handlePostAuthRouting = (role: string, onboarding_completed: boolean) => {
     if (onSuccess) {
@@ -90,12 +98,14 @@ export default function GoogleSignInButton({
 
   useEffect(() => {
     let checkInterval: any;
+    let timeoutHandle: any;
     let isMounted = true;
 
     const initGsi = () => {
       if (!isMounted) return;
       if (window.google?.accounts?.id && buttonContainerRef.current) {
         setScriptLoaded(true);
+        setGsiUnavailable(false);
         try {
           window.google.accounts.id.initialize({
             client_id: GOOGLE_CLIENT_ID,
@@ -104,8 +114,8 @@ export default function GoogleSignInButton({
               setLoading(true);
               try {
                 // If caller provided emergency contact upfront, pass it
-                const prefilled = getEmergencyContact ? getEmergencyContact() : undefined;
-                const authResult = await signInWithGoogle(
+                const prefilled = getEmergencyContactRef.current ? getEmergencyContactRef.current() : undefined;
+                const authResult = await signInWithGoogleRef.current(
                   response.credential,
                   prefilled?.phone,
                   prefilled?.name
@@ -158,7 +168,9 @@ export default function GoogleSignInButton({
             },
           });
 
-          // Render official GIS button into the clean container
+          // Fit responsive container width cleanly on narrow mobile viewports
+          const parentWidth = buttonContainerRef.current.parentElement?.clientWidth || 300;
+          const responsiveWidth = Math.min(320, Math.max(220, Math.floor(parentWidth)));
           const isDark = document.documentElement.classList.contains("dark");
           buttonContainerRef.current.innerHTML = "";
           window.google.accounts.id.renderButton(buttonContainerRef.current, {
@@ -168,11 +180,12 @@ export default function GoogleSignInButton({
             text: mode === "signup" ? "signup_with" : "continue_with",
             shape: "pill",
             logo_alignment: "left",
-            width: 320,
+            width: responsiveWidth,
             locale: i18n.language || "en",
           });
         } catch (e) {
           console.error("Error initializing Google Identity Services:", e);
+          if (isMounted) setGsiUnavailable(true);
         }
       }
     };
@@ -183,16 +196,26 @@ export default function GoogleSignInButton({
       checkInterval = setInterval(() => {
         if (window.google?.accounts?.id) {
           clearInterval(checkInterval);
+          clearTimeout(timeoutHandle);
           initGsi();
         }
       }, 300);
+
+      // Avoid infinite spinner if GIS is unreachable or blocked in mobile WebView
+      timeoutHandle = setTimeout(() => {
+        if (isMounted && !window.google?.accounts?.id) {
+          clearInterval(checkInterval);
+          setGsiUnavailable(true);
+        }
+      }, 4500);
     }
 
     return () => {
       isMounted = false;
       if (checkInterval) clearInterval(checkInterval);
+      if (timeoutHandle) clearTimeout(timeoutHandle);
     };
-  }, [signInWithGoogle, getEmergencyContact, t, mode, i18n.language]);
+  }, [t, mode, i18n.language]);
 
   const handleSaveEmergencyContact = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -239,7 +262,7 @@ export default function GoogleSignInButton({
       ) : (
         <div className="w-full flex flex-col items-center">
           {/* Skeleton placeholder shown ONLY before script loads */}
-          {!scriptLoaded && (
+          {!scriptLoaded && !gsiUnavailable && (
             <div className="h-10 w-full max-w-[320px] rounded-full border border-slate-200 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-900/50 flex items-center justify-center gap-2 text-xs text-slate-400 animate-pulse">
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path
@@ -263,10 +286,43 @@ export default function GoogleSignInButton({
             </div>
           )}
 
+          {/* Fallback when Google GIS cannot load inside Android WebView or offline */}
+          {!scriptLoaded && gsiUnavailable && (
+            <div className="w-full max-w-[320px] rounded-2xl border border-border bg-muted/40 p-3 text-center space-y-2">
+              <p className="text-[11px] text-muted-foreground leading-snug">
+                {isNative
+                  ? "Google popup login may be restricted inside mobile WebView. Sign in with your email above, or open the web portal."
+                  : "Could not reach Google Sign-In. Check internet connectivity or sign in with email above."}
+              </p>
+              <div className="flex items-center justify-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => window.location.reload()}
+                  className="h-8 text-[11px] rounded-xl gap-1"
+                >
+                  <RefreshCw className="w-3 h-3" /> Retry
+                </Button>
+                {isNative && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => window.open("https://pulse-ai-gamma.vercel.app/login", "_system")}
+                    className="h-8 text-[11px] rounded-xl gap-1 text-teal-600 dark:text-teal-400"
+                  >
+                    <ExternalLink className="w-3 h-3" /> Open Web Login
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Dedicated container strictly for GIS button iframe (No React children inside) */}
           <div
             ref={buttonContainerRef}
-            className={`w-full flex justify-center min-h-[44px] ${!scriptLoaded ? "hidden" : ""}`}
+            className={`w-full flex justify-center min-h-[44px] overflow-hidden ${!scriptLoaded ? "hidden" : ""}`}
           />
         </div>
       )}

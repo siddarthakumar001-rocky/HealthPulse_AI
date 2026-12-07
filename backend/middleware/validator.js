@@ -9,15 +9,35 @@ const handleValidationErrors = (req, res, next) => {
   next();
 };
 
-// Auth Validation
+// Auth Validation (preserve dots/subaddresses in Gmail so Google OAuth & password emails stay identical)
+const emailNormOpts = {
+  all_lowercase: true,
+  gmail_remove_dots: false,
+  gmail_remove_subaddress: false,
+  outlookdotcom_remove_subaddress: false,
+  yahoo_remove_subaddress: false,
+  icloud_remove_subaddress: false
+};
+
 const validateSignup = [
-  body('email').isEmail().withMessage('Enter a valid email address').normalizeEmail(),
+  body('email').isEmail().withMessage('Enter a valid email address').normalizeEmail(emailNormOpts),
   body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters long'),
   handleValidationErrors
 ];
 
 const validateLogin = [
-  body('email').isEmail().withMessage('Enter a valid email address').normalizeEmail(),
+  body('email')
+    .trim()
+    .notEmpty()
+    .withMessage('Email or username is required')
+    .custom((value) => {
+      if (value.toLowerCase() === 'admin') return true;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+        throw new Error('Enter a valid email address');
+      }
+      return true;
+    })
+    .customSanitizer((value) => value.toLowerCase().trim()),
   body('password').notEmpty().withMessage('Password is required'),
   handleValidationErrors
 ];

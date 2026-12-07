@@ -1,7 +1,7 @@
 {
   "name": "healthpulse-ai",
   "private": true,
-  "version": "1.1.1",
+  "version": "1.1.2",
   "type": "module",
   "scripts": {
     "dev": "concurrently \"npm run backend:dev\" \"vite\"",
@@ -14,7 +14,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "mobile:sync": "npm run build && npx cap sync",
+    "mobile:sync": "npm run build && npx cap sync && node -e \"const fs=require('fs');const p='android/app/src/main/assets/public/app-release.apk';if(fs.existsSync(p))fs.unlinkSync(p);\"",
     "mobile:open": "npx cap open android",
     "mobile:run": "npx cap run android"
   },

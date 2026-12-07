@@ -139,13 +139,8 @@ export default function AntiGravityDashboard() {
         </motion.div>
 
         {/* ── MAIN TELEMETRY STAGE (THE WEIGHTLESS HUD) ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 35, scale: 0.98 }}
-          whileInView={{ opacity: 1, y: 0, scale: 1 }}
-          viewport={{ once: true, margin: "-40px" }}
-          transition={{ type: "spring", stiffness: 280, damping: 24 }}
-          className="rounded-3xl p-4 sm:p-6 md:p-8 border border-white/80 dark:border-white/10 bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl relative overflow-hidden shadow-lg"
-          whileHover={{ y: -3 }}
+        <div
+          className="rounded-3xl p-4 sm:p-6 md:p-8 border border-white/80 dark:border-white/10 bg-white/90 sm:bg-white/40 dark:bg-slate-900/90 sm:dark:bg-slate-900/40 sm:backdrop-blur-xl relative overflow-hidden shadow-lg"
         >
           {/* Section Header */}
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
@@ -249,7 +244,7 @@ export default function AntiGravityDashboard() {
               </Button>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* Floating Bottom Nav */}
@@ -283,10 +278,10 @@ function GlassNeumorphCard({
   return (
     <motion.div
       onClick={onClick}
-      className={`relative cursor-pointer rounded-3xl p-5 sm:p-6 border transition-all duration-300 backdrop-blur-xl ${
+      className={`relative cursor-pointer rounded-3xl p-5 sm:p-6 border transition-all duration-300 sm:backdrop-blur-md ${
         isSelected
-          ? "border-teal-400/60 bg-teal-500/10 dark:bg-teal-950/40"
-          : "border-teal-300/30 dark:border-teal-500/15 bg-white/55 dark:bg-slate-900/40 hover:bg-white/65"
+          ? "border-teal-400/60 bg-teal-500/15 dark:bg-teal-950/60"
+          : "border-teal-300/30 dark:border-teal-500/15 bg-white/90 sm:bg-white/55 dark:bg-slate-900/90 sm:dark:bg-slate-900/40 hover:bg-white/95 sm:hover:bg-white/65"
       }`}
       style={{
         boxShadow: isSelected

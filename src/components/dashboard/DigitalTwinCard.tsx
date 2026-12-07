@@ -18,7 +18,7 @@ export default function DigitalTwinCard({ heartRate, spo2, temperature, classNam
   const [reliabilityPercent, setReliabilityPercent] = useState<number>(93.8);
 
   useEffect(() => {
-    // Dynamic physical activity inference based on vital elevation or telemetry
+    // Dynamic physical activity inference based on vital elevation
     if (heartRate > 130) {
       setActivity("running");
     } else if (heartRate > 95) {
@@ -26,8 +26,10 @@ export default function DigitalTwinCard({ heartRate, spo2, temperature, classNam
     } else {
       setActivity("resting");
     }
+  }, [heartRate]);
 
-    // Fetch Digital Twin from backend
+  useEffect(() => {
+    // Fetch Digital Twin metadata once on mount instead of every vital tick
     const fetchTwin = async () => {
       try {
         const res: any = await api.get("/digital-twin");
@@ -48,7 +50,7 @@ export default function DigitalTwinCard({ heartRate, spo2, temperature, classNam
       }
     };
     fetchTwin();
-  }, [heartRate]);
+  }, []);
 
   const getActivityIcon = () => {
     switch (activity) {

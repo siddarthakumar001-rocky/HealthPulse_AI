@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -114,6 +114,34 @@ export default function Dashboard() {
   }, []);
 
   // ── 1. Fetch authentic real-time readings from backend / MongoDB ──
+  const fetchRealtimeData = useCallback(async () => {
+    if (!user) return;
+    try {
+      const [latestAi, dbReadings, currHealth, reconState] = await Promise.all([
+        api.get("/ai/latest").catch(() => null),
+        api.get(`/device/${user.id || (user as any)._id}`).catch(() => []),
+        healthService.getCurrent().catch(() => null),
+        healthService.getReconstructionState().catch(() => null)
+      ]);
+
+      if (latestAi) setAiAnalysis(latestAi);
+
+      if (Array.isArray(dbReadings) && dbReadings.length > 0) {
+        setReadings(dbReadings);
+        const mostRecent = dbReadings[dbReadings.length - 1];
+        setLatest(mostRecent);
+        setManualHR(mostRecent.heart_rate || 72);
+        setManualSpO2(mostRecent.spo2 || 98);
+        setManualTemp(mostRecent.temperature || 36.6);
+      }
+
+      if (currHealth) setHealthCurrent(currHealth);
+      if (reconState) setReconstructionData(reconState);
+    } catch (err) {
+      console.error("Dashboard real-time sync failed:", err);
+    }
+  }, [user]);
+
   useEffect(() => {
     if (!user) return;
 
@@ -132,40 +160,12 @@ export default function Dashboard() {
     };
     fetchStaticMetadata();
 
-    // Streamlined periodic vital telemetry fetch
-    const fetchRealtimeData = async () => {
-      try {
-        const [latestAi, dbReadings, currHealth, reconState] = await Promise.all([
-          api.get("/ai/latest").catch(() => null),
-          api.get(`/device/${user.id || (user as any)._id}`).catch(() => []),
-          healthService.getCurrent().catch(() => null),
-          healthService.getReconstructionState().catch(() => null)
-        ]);
-
-        if (latestAi) setAiAnalysis(latestAi);
-
-        if (Array.isArray(dbReadings) && dbReadings.length > 0) {
-          setReadings(dbReadings);
-          const mostRecent = dbReadings[dbReadings.length - 1];
-          setLatest(mostRecent);
-          setManualHR(mostRecent.heart_rate || 72);
-          setManualSpO2(mostRecent.spo2 || 98);
-          setManualTemp(mostRecent.temperature || 36.6);
-        }
-
-        if (currHealth) setHealthCurrent(currHealth);
-        if (reconState) setReconstructionData(reconState);
-      } catch (err) {
-        console.error("Dashboard real-time sync failed:", err);
-      }
-    };
-
     fetchRealtimeData();
     const isMobileDevice = typeof window !== "undefined" && (window.innerWidth < 768 || "ontouchstart" in window);
-    const pollIntervalMs = isMobileDevice ? 6000 : 4000;
+    const pollIntervalMs = isMobileDevice ? 8000 : 4500;
     const interval = setInterval(fetchRealtimeData, pollIntervalMs);
     return () => clearInterval(interval);
-  }, [user]);
+  }, [user, fetchRealtimeData]);
 
   // ── 2. BLE Live Sensor Subscription ───────────────────────────
   useEffect(() => {
@@ -180,16 +180,19 @@ export default function Dashboard() {
 
     const unsubData = bleManager.onData((data) => {
       setBleData(data);
-      const newReading: HealthReading = {
-        heart_rate: data.heartRate ?? latest.heart_rate,
-        spo2: data.spo2 ?? latest.spo2,
-        temperature: data.temperature ?? latest.temperature,
-        timestamp: data.timestamp || new Date().toISOString(),
-      };
-      setLatest(newReading);
       setFingerPresent(data.fingerPresent || false);
-      setReadings((prev) => [...prev.slice(-24), newReading]);
       setHasDevice(true);
+
+      setLatest((prev) => {
+        const newReading: HealthReading = {
+          heart_rate: data.heartRate ?? prev.heart_rate,
+          spo2: data.spo2 ?? prev.spo2,
+          temperature: data.temperature ?? prev.temperature,
+          timestamp: data.timestamp || new Date().toISOString(),
+        };
+        setReadings((r) => [...r.slice(-24), newReading]);
+        return newReading;
+      });
 
       // Persist real-time sensor reading to MongoDB
       if (user) {
@@ -213,7 +216,7 @@ export default function Dashboard() {
       unsubData();
       unsubStatus();
     };
-  }, [connectionMode, latest]);
+  }, [connectionMode, user]);
 
   // ── 3. Manual / Live Vitals Ingestion ─────────────────────────
   const handleSaveRealtimeVitals = async (e: React.FormEvent) => {
@@ -376,11 +379,11 @@ export default function Dashboard() {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* IEEE Paper Mode Switcher: Animated Symmetrical Sliding Segmented Control */}
-            <div className="relative inline-flex items-center p-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-inner">
+            <div className="relative inline-flex w-full sm:w-auto items-center p-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-inner">
               <button
                 type="button"
                 onClick={() => setMonitoringMode("live")}
-                className={`relative z-10 flex items-center justify-center gap-2 w-[148px] h-9 rounded-full font-mono text-[11px] font-bold tracking-wider uppercase transition-colors duration-200 select-none ${
+                className={`relative z-10 flex items-center justify-center gap-1.5 flex-1 sm:flex-none sm:w-[148px] px-2.5 sm:px-0 h-9 rounded-full font-mono text-[10px] sm:text-[11px] font-bold tracking-wider uppercase transition-colors duration-200 select-none ${
                   monitoringMode === "live"
                     ? "text-white dark:text-slate-950"
                     : "text-muted-foreground hover:text-foreground"
@@ -393,7 +396,7 @@ export default function Dashboard() {
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
                   />
                 )}
-                <span className="relative z-10 flex items-center justify-center gap-1.5">
+                <span className="relative z-10 flex items-center justify-center gap-1.5 truncate">
                   <Radio className="h-3.5 w-3.5 shrink-0" />
                   <span>LIVE MONITORING</span>
                 </span>
@@ -402,7 +405,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => setMonitoringMode("research")}
-                className={`relative z-10 flex items-center justify-center gap-2 w-[148px] h-9 rounded-full font-mono text-[11px] font-bold tracking-wider uppercase transition-colors duration-200 select-none ${
+                className={`relative z-10 flex items-center justify-center gap-1.5 flex-1 sm:flex-none sm:w-[148px] px-2.5 sm:px-0 h-9 rounded-full font-mono text-[10px] sm:text-[11px] font-bold tracking-wider uppercase transition-colors duration-200 select-none ${
                   monitoringMode === "research"
                     ? "text-white dark:text-slate-950"
                     : "text-muted-foreground hover:text-foreground"

@@ -10,7 +10,8 @@ const config: CapacitorConfig = {
   },
   plugins: {
     CapacitorHttp: {
-      enabled: true
+      // Keep disabled so WebView uses standard CORS/XHR required by Google Identity Services & Leaflet
+      enabled: false
     }
   }
 };

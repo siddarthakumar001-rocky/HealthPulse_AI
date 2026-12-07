@@ -96,16 +96,14 @@ function ScrollingLogs() {
 /* ── Glass Card ──────────────────────────────────────────────── */
 function BottomCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <motion.div
-      className={`relative rounded-2xl overflow-hidden bg-white/70 dark:bg-[#050816]/80 backdrop-blur-xl border border-cyan-500/10 shadow-[0_0_25px_rgba(0,229,255,0.05)] ${className}`}
-      whileHover={{ scale: 1.01, boxShadow: "0 0 40px rgba(0,229,255,0.1)" }}
-      transition={{ type: "spring", stiffness: 400, damping: 25 }}
+    <div
+      className={`relative rounded-2xl overflow-hidden bg-white/95 sm:bg-white/70 dark:bg-[#050816]/95 sm:dark:bg-[#050816]/80 sm:backdrop-blur-md border border-cyan-500/10 shadow-[0_0_25px_rgba(0,229,255,0.05)] ${className}`}
     >
       <div className="absolute inset-0 pointer-events-none dark:opacity-100 opacity-30" style={{
         background: "linear-gradient(135deg, rgba(255,255,255,0.04) 0%, transparent 50%)"
       }} />
       {children}
-    </motion.div>
+    </div>
   );
 }
 

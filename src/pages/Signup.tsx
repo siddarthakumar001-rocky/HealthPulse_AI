@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Heart, ArrowRight, User, Mail, Phone, ShieldCheck, Lock, Activity, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
-import { api } from "../services/api";
+import { api, wakeBackend } from "../services/api";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
 import { AntiGravityBackground } from "@/components/AntiGravityBackground";
@@ -23,6 +23,10 @@ export default function Signup() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { t } = useTranslation();
+
+  useEffect(() => {
+    wakeBackend();
+  }, []);
 
   const update = (key: string, value: string) => setForm(prev => ({ ...prev, [key]: value }));
 
@@ -66,7 +70,7 @@ export default function Signup() {
       <AntiGravityBackground />
 
       {/* Top HUD Controls */}
-      <header className="relative z-30 w-full max-w-xl mx-auto flex items-center justify-end pt-2 pl-16 gap-2">
+      <header className="relative z-30 w-full max-w-xl mx-auto flex items-center justify-end pt-1 pl-20 gap-2">
         <LanguageSwitcher />
         <ThemeToggle />
       </header>
@@ -76,7 +80,7 @@ export default function Signup() {
         <motion.div
           initial={{ opacity: 0, y: 20, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.4, ease: "out" }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
           className="mermaid-glass p-6 sm:p-8 space-y-6"
         >
           {/* Header */}

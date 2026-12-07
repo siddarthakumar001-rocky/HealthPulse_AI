@@ -1,7 +1,25 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/services/api";
 import { AntiGravityLoading } from "@/components/AntiGravityLoading";
+
+const USER_CACHE_KEY = "hp_cached_user";
+
+function readCachedUser(): User | null {
+  try {
+    const raw = localStorage.getItem(USER_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUser(userData: User | null) {
+  try {
+    if (userData) localStorage.setItem(USER_CACHE_KEY, JSON.stringify(userData));
+    else localStorage.removeItem(USER_CACHE_KEY);
+  } catch {}
+}
 
 export interface User {
   id: string;
@@ -38,99 +56,124 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(() => {
+    const token = localStorage.getItem("token");
+    return token ? readCachedUser() : null;
+  });
+  const [loading, setLoading] = useState<boolean>(() => {
+    const token = localStorage.getItem("token");
+    return Boolean(token && !readCachedUser());
+  });
 
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (token) {
       api.get("/auth/user")
         .then(data => {
-          if (data.user) setUser(data.user);
+          if (data.user) {
+            setUser(data.user);
+            writeCachedUser(data.user);
+          }
         })
-        .catch(err => {
-          console.error("Session restore failed:", err);
-          localStorage.removeItem("token");
+        .catch((err: any) => {
+          console.error("Session restore check:", err?.message || err);
+          // Only clear session when the backend explicitly rejects the token (401/403).
+          // Keep session intact on transient network drops or server cold starts.
+          if (err?.status === 401 || err?.status === 403 || /invalid.*token|expired|unauthorized/i.test(err?.message || "")) {
+            localStorage.removeItem("token");
+            writeCachedUser(null);
+            setUser(null);
+          }
         })
         .finally(() => setLoading(false));
     } else {
+      writeCachedUser(null);
       setLoading(false);
     }
   }, []);
 
-  const signUp = async (email: string, password: string, metadata?: Record<string, unknown>) => {
-    const data = await api.post("/auth/register", { email, password, data: metadata });
+  const signUp = useCallback(async (email: string, password: string, metadata?: Record<string, unknown>) => {
+    const data = await api.post("/auth/register", { email: email.trim(), password, data: metadata });
     if (data.session?.access_token) {
       localStorage.setItem("token", data.session.access_token);
       localStorage.setItem("userRole", data.user?.role || "user");
       setUser(data.user);
+      writeCachedUser(data.user);
     }
     return data;
-  };
+  }, []);
 
-  const signIn = async (email: string, password: string) => {
-    const data = await api.post("/auth/login", { email, password });
-    
+  const signIn = useCallback(async (email: string, password: string) => {
+    const data = await api.post("/auth/login", { email: email.trim(), password });
+
     if (data.session?.access_token) {
       localStorage.setItem("token", data.session.access_token);
       localStorage.setItem("userRole", data.user?.role || "user");
       setUser(data.user);
+      writeCachedUser(data.user);
     }
-    return { 
-      onboarding_completed: data.onboarding_completed, 
+    return {
+      onboarding_completed: data.onboarding_completed,
       role: data.user.role,
       requires_emergency_contact: data.requires_emergency_contact
     };
-  };
+  }, []);
 
-  const signInWithGoogle = async (
+  const signInWithGoogle = useCallback(async (
     credential: string,
     emergencyContact?: string,
     emergencyContactName?: string
   ) => {
-    const data = await api.post("/auth/google", { 
+    const data = await api.post("/auth/google", {
       credential,
       emergency_contact: emergencyContact,
       emergency_contact_name: emergencyContactName
     });
-    
+
     if (data.session?.access_token) {
       localStorage.setItem("token", data.session.access_token);
       localStorage.setItem("userRole", data.user?.role || "user");
       setUser(data.user);
+      writeCachedUser(data.user);
     }
-    return { 
-      onboarding_completed: data.onboarding_completed, 
+    return {
+      onboarding_completed: data.onboarding_completed,
       role: data.user.role,
       requires_emergency_contact: data.requires_emergency_contact
     };
-  };
+  }, []);
 
-  const updateEmergencyContact = async (contact: string, name?: string) => {
+  const updateEmergencyContact = useCallback(async (contact: string, name?: string) => {
     const data = await api.post("/auth/emergency-contact", {
       emergency_contact: contact,
       emergency_contact_name: name
     });
-    if (data.success && user) {
-      setUser({
-        ...user,
-        user_metadata: {
-          ...user.user_metadata,
-          emergency_contact: contact,
-          emergency_contact_name: name
-        }
+    if (data.success) {
+      setUser((prev) => {
+        if (!prev) return prev;
+        const updated = {
+          ...prev,
+          user_metadata: {
+            ...prev.user_metadata,
+            emergency_contact: contact,
+            emergency_contact_name: name
+          }
+        };
+        writeCachedUser(updated);
+        return updated;
       });
     }
     return data;
-  };
+  }, []);
 
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     localStorage.removeItem("token");
     localStorage.removeItem("admin_token");
     localStorage.removeItem("userRole");
     localStorage.removeItem("i18nextLng");
+    writeCachedUser(null);
     setUser(null);
-  };
+  }, []);
 
   return (
     <AuthContext.Provider value={{ 

@@ -29,11 +29,20 @@ const API_URL = isNative
 
 const api = axios.create({
   baseURL: API_URL,
+  timeout: 25000,
   withCredentials: !isNative,
   headers: {
     "Content-Type": "application/json",
   },
 });
+
+// Pre-warm cloud backend (non-blocking) to avoid cold-start stalls on mobile Login/Signup
+export const wakeBackend = () => {
+  try {
+    const rootUrl = API_URL.replace(/\/api\/?$/, "");
+    fetch(`${rootUrl}/health`, { method: "GET", keepalive: true }).catch(() => {});
+  } catch {}
+};
 
 function getAuthToken(url) {
   if (url && url.startsWith("/admin")) {
@@ -46,8 +55,6 @@ function getAuthToken(url) {
 api.interceptors.request.use((config) => {
   const token = getAuthToken(config.url);
 
-  console.log("Using token:", token);
-
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -58,15 +65,39 @@ api.interceptors.request.use((config) => {
 // Response interceptor for easy data access and error handling
 api.interceptors.response.use(
   (response) => {
-    console.log(`[API Response] ${response.config.method?.toUpperCase()} ${response.config.url} Status: ${response.status}`, response.data);
     return response.data;
   },
   (error) => {
     const method = error.config?.method?.toUpperCase();
     const url = error.config?.url;
-    const message = error.response?.data?.error || error.response?.data?.message || error.message;
-    console.error(`[API Error] ${method} ${url}:`, message);
-    return Promise.reject(new Error(message));
+    const status = error.response?.status;
+
+    let rawData = error.response?.data;
+    if (typeof rawData === "string") {
+      try {
+        rawData = JSON.parse(rawData);
+      } catch {
+        // Keep string as-is
+      }
+    }
+
+    let message =
+      (typeof rawData === "object" && (rawData?.error?.message || rawData?.error || rawData?.message || rawData?.errors?.[0]?.msg)) ||
+      (error.code === "ECONNABORTED"
+        ? "Server is taking longer to wake up. Please tap Sign In again."
+        : error.message === "Network Error"
+        ? "Cannot reach HealthPulse server. Check your internet connection."
+        : error.message);
+
+    if (typeof message !== "string") {
+      message = JSON.stringify(message);
+    }
+
+    console.error(`[API Error] ${method} ${url} (${status || "NET"}):`, message);
+    const enrichedError = new Error(message);
+    enrichedError.status = status;
+    enrichedError.code = error.code;
+    return Promise.reject(enrichedError);
   }
 );
 

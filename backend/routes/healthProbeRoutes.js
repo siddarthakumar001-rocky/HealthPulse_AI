@@ -49,8 +49,8 @@ router.get('/ready', async (req, res) => {
  */
 const getVersionManifest = (req, res) => {
   res.status(200).json({
-    latestVersion: '1.1.1',
-    releaseName: 'HealthPulse AI v1.1.1 - Mobile GPU Acceleration, Clinical Telemetry & Auto-Update',
+    latestVersion: '1.1.2',
+    releaseName: 'HealthPulse AI v1.1.2 - Mobile Login Hardening, Zero-Lag Navigation & Lean APK',
     publishedAt: new Date().toISOString(),
     minSupportedVersion: '1.0.0',
     mandatory: false,
@@ -58,10 +58,10 @@ const getVersionManifest = (req, res) => {
     releaseUrl: 'https://github.com/siddarthakumar001-rocky/HealthPulse_AI/releases/latest',
     websiteUrl: 'https://pulse-ai-gamma.vercel.app',
     releaseNotes: [
-      'Hardware GPU acceleration and matrix blur bypass for 60fps mobile telemetry',
-      'In-App Software Update and direct official APK download pipeline',
-      'Reduced mobile polling overhead and touch-device gesture optimization',
-      'Google Account authentication with mandatory emergency contact routing',
+      'Fixed Android mobile login persistence, timeout resilience, and Gmail dot preservation',
+      'Disabled CapacitorHttp bridge conflict for smoother Google Auth & WebView API stability',
+      'Eliminated 60fps scroll re-renders, page transition blur lag, and full-tree tap ripples',
+      'Fixed narrow-screen segmented controls and removed duplicate APK asset bloat (~50% smaller APK)',
       'High-contrast clinical HUD telemetry metrics for both dark and light themes'
     ]
   });

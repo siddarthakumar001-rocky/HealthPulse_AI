@@ -43,11 +43,10 @@ export default function MobileBottomNav() {
 
   return (
     <>
-      <motion.nav
-        initial={{ y: 0 }}
-        animate={{ y: isHidden ? 110 : 0 }}
-        transition={{ type: "spring", stiffness: 380, damping: 32 }}
-        className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-white/85 dark:bg-[#042F2E]/85 backdrop-blur-2xl border-t border-teal-400/30 pb-[calc(env(safe-area-inset-bottom)+0.4rem)] pt-1.5 shadow-[0_-6px_28px_rgba(13,148,136,0.15)]"
+      <nav
+        className={`fixed bottom-0 left-0 right-0 z-50 md:hidden bg-white/95 dark:bg-[#042F2E]/95 border-t border-teal-400/30 pb-[calc(env(safe-area-inset-bottom)+0.4rem)] pt-1.5 shadow-[0_-6px_28px_rgba(13,148,136,0.12)] transition-transform duration-200 will-change-transform ${
+          isHidden ? "translate-y-28" : "translate-y-0"
+        }`}
         aria-label="Mobile Navigation"
       >
         <div className="flex items-center justify-around px-2 max-w-md mx-auto">
@@ -102,7 +101,7 @@ export default function MobileBottomNav() {
             );
           })}
         </div>
-      </motion.nav>
+      </nav>
 
       <SOSPanicModal isOpen={sosOpen} onClose={() => setSosOpen(false)} />
     </>

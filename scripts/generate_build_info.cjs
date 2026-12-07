@@ -31,8 +31,8 @@ if (targetPath) {
 
 const buildInfo = {
   packageName: 'com.healthpulse.app',
-  versionName: '1.1.1',
-  versionCode: 3,
+  versionName: '1.1.2',
+  versionCode: 4,
   buildTimestamp: new Date().toISOString(),
   apkFileName: 'app-release.apk',
   fileSize: fileSizeFormatted,
@@ -46,7 +46,7 @@ const buildInfo = {
   upgradeRequirements: {
     packageName: 'com.healthpulse.app',
     signingKeyRequirement: 'Must match official production release keystore',
-    minVersionCodeForUpgrade: 3
+    minVersionCodeForUpgrade: 4
   }
 };
 

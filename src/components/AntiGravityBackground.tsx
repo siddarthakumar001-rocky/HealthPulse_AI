@@ -17,6 +17,19 @@ export function AntiGravityBackground() {
 
   const disableAnimation = shouldReduceMotion || isMobile;
 
+  // Lightweight zero-blur CSS radial ambient layer for mobile WebView to prevent GPU overdraw
+  if (disableAnimation) {
+    return (
+      <div
+        className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none opacity-45 dark:opacity-30"
+        style={{
+          background:
+            "radial-gradient(circle at 10% 10%, rgba(56,189,248,0.22) 0%, transparent 45%), radial-gradient(circle at 90% 45%, rgba(129,140,248,0.18) 0%, transparent 45%), radial-gradient(circle at 30% 95%, rgba(52,211,153,0.18) 0%, transparent 45%)",
+        }}
+      />
+    );
+  }
+
   return (
     <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none">
       {/* Light/Dark Adaptive Soft Ambient Orbs */}

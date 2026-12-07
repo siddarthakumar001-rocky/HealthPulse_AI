@@ -304,7 +304,7 @@ export default function EmergencyIntelligence() {
               filteredAlerts.map((al) => (
                 <div
                   key={al._id}
-                  className="p-4 sm:p-5 rounded-2xl bg-card/60 border border-teal-500/15 hover:border-rose-500/40 transition shadow-sm space-y-3"
+                  className="p-4 sm:p-5 rounded-2xl bg-card/90 sm:bg-card/60 border border-teal-500/15 hover:border-rose-500/40 transition shadow-sm space-y-3 min-w-0 overflow-hidden"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-3">

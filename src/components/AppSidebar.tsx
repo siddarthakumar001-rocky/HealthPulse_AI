@@ -188,7 +188,7 @@ export function AppSidebar() {
             {!collapsed && (
               <div className="flex items-center justify-between w-full">
                 <span>Updates</span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-teal-500/15 font-bold">v1.0.0</span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-teal-500/15 font-bold">v1.1.2</span>
               </div>
             )}
           </motion.button>
