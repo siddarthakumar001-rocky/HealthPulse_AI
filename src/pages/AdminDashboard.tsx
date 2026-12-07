@@ -612,8 +612,8 @@ export function AdminDashboard() {
                         <XAxis dataKey="time" stroke="#64748B" fontSize={12} tickLine={false} />
                         <YAxis stroke="#64748B" fontSize={12} tickLine={false} axisLine={false} />
                         <RechartsTooltip 
-                          contentStyle={{ backgroundColor: '#0F172A', border: '1px solid #334155', borderRadius: '10px', color: '#F8FAFC', boxShadow: '0 10px 25px rgba(0,0,0,0.3)', padding: '8px 12px', fontSize: '12px' }} itemStyle={{ color: '#F8FAFC', fontWeight: 600 }}
-                          itemStyle={{ color: '#00f3ff' }}
+                          contentStyle={{ backgroundColor: '#0F172A', border: '1px solid #334155', borderRadius: '10px', color: '#F8FAFC', boxShadow: '0 10px 25px rgba(0,0,0,0.3)', padding: '8px 12px', fontSize: '12px' }}
+                          itemStyle={{ color: '#00f3ff', fontWeight: 600 }}
                         />
                         <Line type="monotone" dataKey="views" stroke="#00f3ff" strokeWidth={3} dot={{ fill: '#00f3ff', strokeWidth: 2 }} activeDot={{ r: 8, fill: '#fff' }} />
                       </LineChart>

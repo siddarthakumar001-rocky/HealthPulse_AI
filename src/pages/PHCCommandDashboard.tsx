@@ -426,7 +426,7 @@ export default function PHCCommandDashboard() {
               <Activity className="h-4 w-4 text-purple-400" />
             </div>
             <p className="text-2xl font-black font-mono text-purple-400 mt-1">
-              {kpis?.outbreakSignals || 1} <span className="text-xs font-normal text-muted-foreground font-sans">{t("phc.activeSurveillance", "active")}</span>
+              {kpis?.potentialOutbreaks ?? 1} <span className="text-xs font-normal text-muted-foreground font-sans">{t("phc.activeSurveillance", "active")}</span>
             </p>
             <p className="text-[10px] text-purple-400 font-bold pt-0.5 font-mono">
               {t("phc.activeSurveillance", "Surge Surveillance")}
@@ -439,7 +439,7 @@ export default function PHCCommandDashboard() {
               <Snowflake className="h-4 w-4 text-cyan-400" />
             </div>
             <p className="text-2xl font-black font-mono text-cyan-400 mt-1">
-              {kpis?.coldChainAlerts || 0} <span className="text-xs font-normal text-muted-foreground font-sans">{t("phc.alerts", "alerts")}</span>
+              {kpis?.coldChainBreaches ?? 0} <span className="text-xs font-normal text-muted-foreground font-sans">{t("phc.alerts", "alerts")}</span>
             </p>
             <p className="text-[10px] text-cyan-400 font-bold pt-0.5 font-mono">
               {t("phc.tempStabilized", "2°C - 8°C Stabilized")}
@@ -757,7 +757,6 @@ export default function PHCCommandDashboard() {
           phcId={selectedPHCId}
           isOpen={isTwinOpen}
           onClose={() => setIsTwinOpen(false)}
-          onDataChanged={() => loadData(false)}
         />
       </div>
     </DashboardLayout>

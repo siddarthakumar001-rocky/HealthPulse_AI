@@ -268,8 +268,8 @@ export default function Signup() {
           </div>
 
           {/* Official Google Identity Services Sign In / Sign Up */}
-          <GoogleSignInButton 
-            mode="signup" 
+          <GoogleSignInButton
+            mode="signup"
             getEmergencyContact={() => ({
               phone: form.emergencyContact,
               name: form.name
